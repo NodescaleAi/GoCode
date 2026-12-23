@@ -11,12 +11,16 @@ A milestone is complete only after implementation and verification.
 
 ## Milestone 2 — Desktop workbench
 - [x] Dark desktop application window
+- [x] VS Code-inspired title / command row
 - [x] Activity bar
 - [x] Explorer sidebar and folder navigation
 - [x] Multiple editor tabs
 - [x] Multiline code-editing area
+- [x] Bottom panel shell (Problems / Output / Terminal placeholders)
+- [x] Status bar shell
 - [x] Save active file
 - [x] Document buffer with undo/redo model and tests
+- [ ] Replace placeholder panel actions with working features
 - [ ] Verify native desktop build and UI on Windows, Linux, and macOS
 
 ## Milestone 3 — Editor experience
