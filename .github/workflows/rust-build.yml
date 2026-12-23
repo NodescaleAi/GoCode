@@ -8,6 +8,7 @@ on:
       - "native/rscode"
       - "scripts/build-rscode.sh"
       - ".github/workflows/rust-build.yml"
+      - ".github/workflows/rust-build.yml"
 
 permissions:
   contents: read
