@@ -2,6 +2,7 @@ package ui
 
 import (
 	"path/filepath"
+	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -14,21 +15,21 @@ import (
 )
 
 type openTab struct {
-	path  string
-	doc   *editor.Document
+	path string
+	doc *editor.Document
 	entry *widget.Entry
-	item  *container.TabItem
+	item *container.TabItem
 }
 
-// Run starts the GoCode desktop workbench for the supplied workspace.
+// Run starts the GoCode desktop workbench. Its layout takes inspiration from
+// the familiar VS Code / RSCode workbench without copying their implementation.
 func Run(ws *workspace.Workspace) {
 	a := fyneApp()
 	w := a.NewWindow("GoCode")
-	w.Resize(fyne.NewSize(1280, 800))
+	w.Resize(fyne.NewSize(1360, 860))
 
 	tabs := container.NewAppTabs()
 	tabs.SetTabLocation(container.TabLocationTop)
-
 	openTabs := make(map[string]*openTab)
 	var active *openTab
 	currentDir := "."
@@ -38,23 +39,16 @@ func Run(ws *workspace.Workspace) {
 		func() int { return len(entries) },
 		func() fyne.CanvasObject { return widget.NewLabel("file") },
 		func(id widget.ListItemID, obj fyne.CanvasObject) {
-			if id < 0 || id >= len(entries) {
-				return
-			}
-			prefix := "   "
-			if entries[id].IsDir {
-				prefix = "▸  "
-			}
+			if id < 0 || id >= len(entries) { return }
+			prefix := "    "
+			if entries[id].IsDir { prefix = "▸   " }
 			obj.(*widget.Label).SetText(prefix + entries[id].Name)
 		},
 	)
 
 	refreshFiles := func() {
 		items, err := ws.List(currentDir)
-		if err != nil {
-			dialog.ShowError(err, w)
-			return
-		}
+		if err != nil { dialog.ShowError(err, w); return }
 		entries = items
 		fileList.Refresh()
 	}
@@ -65,23 +59,17 @@ func Run(ws *workspace.Workspace) {
 			tabs.Select(existing.item)
 			return
 		}
-
 		data, err := ws.ReadFile(path)
-		if err != nil {
-			dialog.ShowError(err, w)
-			return
-		}
+		if err != nil { dialog.ShowError(err, w); return }
 
 		doc := editor.NewDocument(string(data))
 		entry := widget.NewMultiLineEntry()
 		entry.SetText(string(data))
-		entry.SetPlaceHolder("Start writing code...")
+		entry.SetPlaceHolder("// Start writing code...")
 		entry.Wrapping = fyne.TextWrapOff
-		entry.OnChanged = func(value string) {
-			doc.SetText(value)
-		}
+		entry.OnChanged = func(value string) { doc.SetText(value) }
 
-		tab := &openTab{path: path, doc: doc, entry: entry}
+		tab := &openTab{path:path, doc:doc, entry:entry}
 		tab.item = container.NewTabItem(filepath.Base(path), container.NewScroll(entry))
 		openTabs[path] = tab
 		active = tab
@@ -90,9 +78,7 @@ func Run(ws *workspace.Workspace) {
 	}
 
 	fileList.OnSelected = func(id widget.ListItemID) {
-		if id < 0 || id >= len(entries) {
-			return
-		}
+		if id < 0 || id >= len(entries) { return }
 		selected := entries[id]
 		if selected.IsDir {
 			currentDir = filepath.Join(currentDir, selected.Name)
@@ -104,9 +90,7 @@ func Run(ws *workspace.Workspace) {
 	}
 
 	saveActive := func() {
-		if active == nil {
-			return
-		}
+		if active == nil { return }
 		if err := ws.WriteFile(active.path, []byte(active.doc.Text())); err != nil {
 			dialog.ShowError(err, w)
 			return
@@ -114,60 +98,96 @@ func Run(ws *workspace.Workspace) {
 		dialog.ShowInformation("GoCode", "Saved "+active.path, w)
 	}
 
-	saveButton := widget.NewButton("Save", saveActive)
-	refreshButton := widget.NewButton("Refresh", refreshFiles)
-	header := container.NewHBox(
-		widget.NewLabelWithStyle("GoCode", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		widget.NewLabel("  WORKBENCH"),
+	// Top title / command center row.
+	commandCenter := widget.NewEntry()
+	commandCenter.SetPlaceHolder("Search files, commands, and settings")
+	commandCenter.SetText("")
+	commandCenter.Resize(fyne.NewSize(420, 34))
+	titlebar := container.NewHBox(
+		widget.NewLabelWithStyle("GoCode", fyne.TextAlignLeading, fyne.TextStyle{Bold:true}),
+		widget.NewButton("File", func(){ dialog.ShowInformation("File", "Workspace file commands are being expanded.", w) }),
+		widget.NewButton("Edit", func(){ dialog.ShowInformation("Edit", "Editing commands are being expanded.", w) }),
+		widget.NewButton("Selection", func(){ dialog.ShowInformation("Selection", "Selection commands are planned.", w) }),
+		widget.NewButton("View", func(){ dialog.ShowInformation("View", "Workbench layout controls are planned.", w) }),
 		layout.NewSpacer(),
-		widget.NewLabel(ws.Root()),
-		saveButton,
-		refreshButton,
+		commandCenter,
+		layout.NewSpacer(),
+		widget.NewButton("Save", saveActive),
+		widget.NewButton("↻", refreshFiles),
 	)
 
-	explorerTitle := widget.NewLabelWithStyle("EXPLORER", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	upButton := widget.NewButton("↑  Parent folder", func() {
-		if currentDir == "." {
-			return
-		}
+	// Activity bar and primary sidebar.
+	explorerButton := widget.NewButton("▤", func(){})
+	searchButton := widget.NewButton("⌕", func(){
+		dialog.ShowInformation("Search", "Workspace-wide text search is coming in a later milestone.", w)
+	})
+	sourceControlButton := widget.NewButton("⑂", func(){
+		dialog.ShowInformation("Source Control", "Git integration is planned.", w)
+	})
+	extensionsButton := widget.NewButton("▦", func(){
+		dialog.ShowInformation("Extensions", "Extension support is planned.", w)
+	})
+	activityBar := container.NewVBox(
+		explorerButton, searchButton, sourceControlButton, extensionsButton,
+		layout.NewSpacer(),
+		widget.NewButton("⚙", func(){ dialog.ShowInformation("Settings", "Settings editor is planned.", w) }),
+	)
+
+	explorerTitle := widget.NewLabelWithStyle("EXPLORER", fyne.TextAlignLeading, fyne.TextStyle{Bold:true})
+	workspaceTitle := widget.NewLabelWithStyle(strings.ToUpper(filepath.Base(ws.Root())), fyne.TextAlignLeading, fyne.TextStyle{Bold:true})
+	upButton := widget.NewButton("↑  Parent folder", func(){
+		if currentDir == "." { return }
 		currentDir = filepath.Dir(currentDir)
-		if currentDir == "" {
-			currentDir = "."
-		}
+		if currentDir == "" { currentDir = "." }
 		refreshFiles()
 	})
-	sidebar := container.NewBorder(
-		container.NewVBox(explorerTitle, upButton, widget.NewSeparator()),
-		nil, nil, nil, fileList,
+	sidebarHeader := container.NewVBox(
+		explorerTitle,
+		workspaceTitle,
+		upButton,
+		widget.NewSeparator(),
 	)
+	sidebar := container.NewBorder(sidebarHeader, nil, nil, nil, fileList)
 
-	activityBar := container.NewVBox(
-		widget.NewButton("EX", func() {}),
-		widget.NewButton("SR", func() {
-			dialog.ShowInformation("Search", "Workspace search is planned for a later milestone.", w)
-		}),
-		widget.NewButton("SC", func() {
-			dialog.ShowInformation("Source Control", "Git integration is planned for a later milestone.", w)
-		}),
+	// Editor toolbar and bottom panel.
+	editorToolbar := container.NewHBox(
+		widget.NewLabel("GoCode  /  Editor"),
 		layout.NewSpacer(),
-		widget.NewLabel("GC"),
+		widget.NewButton("Split Editor", func(){
+			dialog.ShowInformation("Editor Groups", "Split editor groups are planned.", w)
+		}),
 	)
+	panelTabs := container.NewAppTabs(
+		container.NewTabItem("PROBLEMS", widget.NewLabel("No problems reported.")),
+		container.NewTabItem("OUTPUT", widget.NewLabel("GoCode output will appear here.")),
+		container.NewTabItem("TERMINAL", widget.NewLabel("Integrated terminal is planned for a later milestone.")),
+	)
+	panelTabs.SetTabLocation(container.TabLocationBottom)
+	panelTabs.Resize(fyne.NewSize(800, 150))
 
-	mainSplit := container.NewHSplit(sidebar, tabs)
+	editorArea := container.NewBorder(editorToolbar, panelTabs, nil, nil, tabs)
+	mainSplit := container.NewHSplit(sidebar, editorArea)
 	mainSplit.Offset = 0.23
-	body := container.NewBorder(nil, nil, activityBar, nil, mainSplit)
-	w.SetContent(container.NewBorder(header, nil, nil, nil, body))
+
+	workbench := container.NewBorder(nil, nil, activityBar, nil, mainSplit)
+
+	statusBar := container.NewHBox(
+		widget.NewLabel("GoCode"),
+		widget.NewLabel("  ●  Ready"),
+		layout.NewSpacer(),
+		widget.NewLabel("Go workspace"),
+		widget.NewLabel("UTF-8"),
+		widget.NewLabel("LF"),
+		widget.NewLabel("GoCode Workbench"),
+	)
+	w.SetContent(container.NewBorder(titlebar, statusBar, nil, nil, workbench))
 
 	tabs.OnSelected = func(item *container.TabItem) {
 		for _, candidate := range openTabs {
-			if candidate.item == item {
-				active = candidate
-				return
-			}
+			if candidate.item == item { active = candidate; return }
 		}
 	}
 
 	refreshFiles()
 	w.ShowAndRun()
 }
-
