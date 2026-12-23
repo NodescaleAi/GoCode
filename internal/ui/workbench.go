@@ -1,14 +1,13 @@
 package ui
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/NodescaleAi/GoCode/internal/editor"
@@ -33,24 +32,13 @@ func Run(ws *workspace.Workspace) {
 
 	openTabs := make(map[string]*openTab)
 	var active *openTab
-	var currentDir = "."
+	currentDir := "."
 
-	fileList := widget.NewList(
-		func() int { return 0 },
-		func() fyne.CanvasObject { return widget.NewLabel("file") },
-		func(id widget.ListItemID, obj fyne.CanvasObject) {},
-	)
 	entries := make([]workspace.Entry, 0)
-
-	refreshFiles := func() {
-		items, err := ws.List(currentDir)
-		if err != nil {
-			dialogError(w, "Explorer", err)
-			return
-		}
-		entries = items
-		fileList.Length = func() int { return len(entries) }
-		fileList.UpdateItem = func(id widget.ListItemID, obj fyne.CanvasObject) {
+	fileList := widget.NewList(
+		func() int { return len(entries) },
+		func() fyne.CanvasObject { return widget.NewLabel("file") },
+		func(id widget.ListItemID, obj fyne.CanvasObject) {
 			if id < 0 || id >= len(entries) {
 				return
 			}
@@ -59,7 +47,16 @@ func Run(ws *workspace.Workspace) {
 				prefix = "▸  "
 			}
 			obj.(*widget.Label).SetText(prefix + entries[id].Name)
+		},
+	)
+
+	refreshFiles := func() {
+		items, err := ws.List(currentDir)
+		if err != nil {
+			dialog.ShowError(err, w)
+			return
 		}
+		entries = items
 		fileList.Refresh()
 	}
 
@@ -72,7 +69,7 @@ func Run(ws *workspace.Workspace) {
 
 		data, err := ws.ReadFile(path)
 		if err != nil {
-			dialogError(w, "Open file", err)
+			dialog.ShowError(err, w)
 			return
 		}
 
@@ -80,10 +77,10 @@ func Run(ws *workspace.Workspace) {
 		entry := widget.NewMultiLineEntry()
 		entry.SetText(string(data))
 		entry.SetPlaceHolder("Start writing code...")
+		entry.Wrapping = fyne.TextWrapOff
 		entry.OnChanged = func(value string) {
 			doc.SetText(value)
 		}
-		entry.Wrapping = fyne.TextWrapOff
 
 		tab := &openTab{path: path, doc: doc, entry: entry}
 		tab.item = container.NewTabItem(filepath.Base(path), container.NewScroll(entry))
@@ -112,11 +109,10 @@ func Run(ws *workspace.Workspace) {
 			return
 		}
 		if err := ws.WriteFile(active.path, []byte(active.doc.Text())); err != nil {
-			dialogError(w, "Save file", err)
+			dialog.ShowError(err, w)
 			return
 		}
-		active.item.Text = filepath.Base(active.path)
-		tabs.Refresh()
+		dialog.ShowInformation("GoCode", "Saved "+active.path, w)
 	}
 
 	saveButton := widget.NewButton("Save", saveActive)
@@ -149,10 +145,10 @@ func Run(ws *workspace.Workspace) {
 	activityBar := container.NewVBox(
 		widget.NewButton("EX", func() {}),
 		widget.NewButton("SR", func() {
-			widget.NewInformation("Search", "Workspace search is planned for a later milestone.").Show()
+			dialog.ShowInformation("Search", "Workspace search is planned for a later milestone.", w)
 		}),
 		widget.NewButton("SC", func() {
-			widget.NewInformation("Source Control", "Git integration is planned for a later milestone.").Show()
+			dialog.ShowInformation("Source Control", "Git integration is planned for a later milestone.", w)
 		}),
 		layout.NewSpacer(),
 		widget.NewLabel("GC"),
@@ -173,15 +169,7 @@ func Run(ws *workspace.Workspace) {
 	}
 
 	refreshFiles()
-	w.SetOnClosed(func() {
-		_ = fmt.Sprintf("GoCode closed")
-	})
 	w.ShowAndRun()
 }
 
-func dialogError(w fyne.Window, title string, err error) {
-	fyne.CurrentApp().SendNotification(&fyne.Notification{
-		Title:   title,
-		Content: strings.TrimSpace(err.Error()),
-	})
-}
+var _ = strings.TrimSpace
