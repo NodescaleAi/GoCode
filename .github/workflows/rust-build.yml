@@ -1,0 +1,72 @@
+name: Rust Workbench Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "native/rscode"
+      - "scripts/build-rscode.sh"
+      - ".github/workflows/rust-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-workbench-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux:
+    name: Build RSCode Rust Workbench (Linux x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout GoCode and RSCode submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config cmake clang             libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev             libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev             libvulkan-dev libasound2-dev libudev-dev libgtk-3-dev
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.0
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: ""
+
+      - name: Show toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          zig version
+          bun --version
+          node --version
+
+      - name: Build RSCode
+        run: ./scripts/build-rscode.sh
+
+      - name: Upload Rust workbench binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: gocode-rscode-linux-x86_64
+          path: native/rscode/native/target/release/rscode
+          if-no-files-found: error
+          retention-days: 14
