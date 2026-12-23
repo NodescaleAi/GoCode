@@ -6,25 +6,18 @@ import (
 	"os"
 
 	"github.com/NodescaleAi/GoCode/internal/app"
+	"github.com/NodescaleAi/GoCode/internal/ui"
 	"github.com/NodescaleAi/GoCode/internal/workspace"
 )
 
 func main() {
 	showVersion := flag.Bool("version", false, "print version information")
-	workspacePath := flag.String("workspace", "", "open a workspace directory")
+	workspacePath := flag.String("workspace", ".", "workspace directory to open")
 	flag.Parse()
 
 	application := app.New()
-
 	if *showVersion {
 		fmt.Printf("%s %s\n", application.Name, application.Version)
-		return
-	}
-
-	fmt.Printf("%s %s — Go desktop editor foundation\n", application.Name, application.Version)
-
-	if *workspacePath == "" {
-		fmt.Println("No workspace selected. Use -workspace <directory>.")
 		return
 	}
 
@@ -34,5 +27,5 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Printf("Workspace ready: %s\n", ws.Root())
+	ui.Run(ws)
 }
