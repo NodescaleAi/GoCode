@@ -6,12 +6,14 @@ import (
 	"os"
 
 	"github.com/NodescaleAi/GoCode/internal/app"
+	"github.com/NodescaleAi/GoCode/internal/nativeui"
 	"github.com/NodescaleAi/GoCode/internal/ui"
 	"github.com/NodescaleAi/GoCode/internal/workspace"
 )
 
 func main() {
 	showVersion := flag.Bool("version", false, "print version information")
+	legacyUI := flag.Bool("legacy-ui", false, "run the temporary Fyne prototype instead of the Rust workbench")
 	workspacePath := flag.String("workspace", ".", "workspace directory to open")
 	flag.Parse()
 
@@ -27,5 +29,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	ui.Run(ws)
+	if *legacyUI {
+		ui.Run(ws)
+		return
+	}
+	if err := nativeui.Run(ws.Root()); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }

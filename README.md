@@ -1,86 +1,50 @@
 # GoCode
 
-GoCode is an open-source desktop code editor project built with Go and Fyne.
+GoCode is a hybrid Go + Rust desktop code editor.
 
-> **Status:** Milestone 2 workbench layout is in progress. The desktop shell now includes a dark theme, title/command row, activity bar, Explorer sidebar, editor tabs, editable text area, bottom panel, and status bar. The layout is inspired by the VS Code workbench and RSCode; it is an independent Go/Fyne implementation, not a port of RSCode. Syntax highlighting, a real integrated terminal, workspace search, language servers, and extensions are not implemented yet.
+**Rust + GPUI** provides the native workbench and editor UI, based on the pinned [RSCode](https://github.com/rokartur/rscode) source. **Go** remains the application backend for workspace services and future editor integrations.
 
-## Milestone 2 features
+> **Status:** Hybrid architecture integration is underway. The repository currently pins RSCode as a Git submodule. The Go launcher now starts the compiled Rust workbench; the former Fyne interface is retained only as a temporary prototype behind `-legacy-ui`. The Rust workbench requires the matching VS Code source checkout and its build toolchain.
 
-- Dark desktop workbench.
-- Activity bar with Explorer, Search, and Source Control entry points.
-- Workspace Explorer with folder navigation.
-- Multiple editor tabs.
-- Multiline text editor for editing source files.
-- Save action writes the active editor buffer to the workspace.
-- In-memory document model with undo/redo operations and unit tests.
+## Build the Rust workbench
 
-## Requirements
-
-- Go 1.22 or newer.
-- Fyne desktop dependencies for your operating system. On Linux, install the GTK 3 development packages and a C compiler before building.
-
-## Run
-
-Open the current directory:
+Requirements: Go 1.22+, Rust stable, Cargo, Bun 1.4.5, Node.js 24, Zig 0.17, Git and the native desktop development libraries required by GPUI.
 
 ```bash
-go run ./cmd/gocode
+git submodule update --init --recursive
+./scripts/build-rscode.sh
 ```
 
-Open a specific workspace:
+The build script checks out the matching VS Code 1.151.0 source into `upstream/`, compiles its required assets and builds RSCode's Rust `app` package.
+
+## Run
 
 ```bash
 go run ./cmd/gocode -workspace /path/to/project
 ```
 
-Print version:
+To launch a separately built Rust UI binary:
 
 ```bash
-go run ./cmd/gocode -version
+GOCODE_NATIVE_UI=/absolute/path/to/rscode go run ./cmd/gocode -workspace .
 ```
 
-Run tests:
+The legacy Fyne prototype is available temporarily:
+
+```bash
+go run ./cmd/gocode -legacy-ui -workspace .
+```
+
+Run Go backend tests:
 
 ```bash
 go test ./...
 ```
 
-Format source:
+## Architecture
 
-```bash
-gofmt -w .
-```
-
-## Build
-
-Build for the current desktop OS:
-
-```bash
-go build -o gocode ./cmd/gocode
-```
-
-Fyne uses native desktop dependencies. Cross-compiling a GUI release requires the appropriate target toolchain and libraries; setting GOOS alone is not sufficient.
-
-## Project layout
-
-```text
-cmd/gocode/              Desktop application entry point
-internal/app/            Application metadata
-internal/config/         Configuration handling
-internal/editor/         Text document model and history
-internal/ui/             Desktop workbench interface
-internal/workspace/      Workspace and file operations
-docs/                    Project documentation
-```
-
-## Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md).
-
-## Contributing
-
-Issues and pull requests are welcome. Include reproduction steps for bugs and tests for new core behavior.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+GoCode-authored code is MIT licensed; see [LICENSE](LICENSE). RSCode remains under its upstream Apache-2.0 license and notices inside the submodule. See [RSCode LICENSE](https://github.com/rokartur/rscode/blob/main/LICENSE.txt) and [RSCode NOTICE](https://github.com/rokartur/rscode/blob/main/NOTICE.txt).
