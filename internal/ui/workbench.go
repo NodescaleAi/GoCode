@@ -2,7 +2,6 @@ package ui
 
 import (
 	"path/filepath"
-	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -172,4 +171,3 @@ func Run(ws *workspace.Workspace) {
 	w.ShowAndRun()
 }
 
-var _ = strings.TrimSpace
