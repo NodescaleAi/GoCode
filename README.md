@@ -2,7 +2,7 @@
 
 GoCode is an open-source desktop code editor project built with Go and Fyne.
 
-> **Status:** Milestone 2 workbench implementation. The application now has a desktop window, dark theme, activity bar, Explorer sidebar, editor tabs, a multiline code-editing area, and file saving. Advanced editor features such as syntax highlighting, integrated terminal, search, language servers, and extensions are not implemented yet.
+> **Status:** Milestone 2 workbench layout is in progress. The desktop shell now includes a dark theme, title/command row, activity bar, Explorer sidebar, editor tabs, editable text area, bottom panel, and status bar. The layout is inspired by the VS Code workbench and RSCode; it is an independent Go/Fyne implementation, not a port of RSCode. Syntax highlighting, a real integrated terminal, workspace search, language servers, and extensions are not implemented yet.
 
 ## Milestone 2 features
 
