@@ -2,7 +2,7 @@ package app
 
 const (
 	Name    = "GoCode"
-	Version = "0.1.0"
+	Version = "0.2.0"
 )
 
 type Application struct {
