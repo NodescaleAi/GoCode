@@ -1,0 +1,3 @@
+[submodule "native/rscode"]
+	path = native/rscode
+	url = https://github.com/rokartur/rscode.git
